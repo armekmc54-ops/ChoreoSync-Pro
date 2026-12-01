@@ -40,3 +40,25 @@ test('a private invitation gives read access while exactly one director can publ
   dancer.publish({ type: 'DIRECTOR_AUTH', roomId, key: 'test-only-kept-in-the-test' });
   assert.equal(dancer.incoming.at(-1).status, 'authorized');
 });
+
+test('the seven-digit PIN limit survives reconnection and allows a leading zero', () => {
+  let time = 0;
+  const connect = createRoomHandler({
+    directorKey: '0123456', directorPinEnabled: true, now: () => time,
+  });
+  const roomId = 'PILOT-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  const attempt = (key) => {
+    const client = new Client();
+    connect(client);
+    client.publish({ type: 'JOIN_ROOM', roomId });
+    client.publish({ type: 'DIRECTOR_AUTH', roomId, key });
+    const { status } = client.incoming.at(-1);
+    client.emit('close');
+    return status;
+  };
+  for (let count = 0; count < 15; count++) assert.equal(attempt('9999999'), 'invalid');
+  assert.equal(attempt('0123456'), 'limited');
+  time += 5 * 60 * 1000;
+  assert.equal(attempt('123456'), 'invalid');
+  assert.equal(attempt('0123456'), 'authorized');
+});

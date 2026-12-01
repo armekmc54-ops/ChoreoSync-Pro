@@ -7,8 +7,11 @@ const publishedTypes = new Set(['FULL_STATE', 'PLAY_STATE', 'SYNC_TIME']);
 const speeds = new Set([0.25, 0.5, 0.75, 1, 1.25, 1.5]);
 const digest = (value) => createHash('sha256').update(value).digest();
 
-export function createRoomHandler({ directorKey = '' } = {}) {
+export function createRoomHandler({ directorKey = '', directorPinEnabled = false, now = Date.now } = {}) {
   const rooms = new Map();
+  const failedPinAttempts = [];
+  const pinAttemptWindowMs = 5 * 60 * 1000;
+  const pinAttemptLimit = 15;
   const keyHash = directorKey ? digest(directorKey) : null;
 
   return (socket) => {
@@ -66,9 +69,21 @@ export function createRoomHandler({ directorKey = '' } = {}) {
       if (!room || payload.roomId !== roomId) return;
 
       if (payload.type === 'DIRECTOR_AUTH' && keyHash) {
-        if (attempts++ >= 5) { socket.close(1008, 'Intentos agotados'); return; }
-        const valid = typeof payload.key === 'string' && payload.key.length <= 256 &&
+        if (directorPinEnabled) {
+          const cutoff = now() - pinAttemptWindowMs;
+          while (failedPinAttempts.length && failedPinAttempts[0] <= cutoff) failedPinAttempts.shift();
+          if (failedPinAttempts.length >= pinAttemptLimit) {
+            send(socket, { type: 'DIRECTOR_STATUS', roomId, status: 'limited' });
+            return;
+          }
+        } else if (attempts++ >= 5) {
+          socket.close(1008, 'Intentos agotados');
+          return;
+        }
+        const valid = typeof payload.key === 'string' &&
+          (directorPinEnabled ? /^\d{7}$/.test(payload.key) : payload.key.length <= 256) &&
           timingSafeEqual(digest(payload.key), keyHash);
+        if (!valid && directorPinEnabled) failedPinAttempts.push(now());
         const status = !valid ? 'invalid' : room.director && room.director !== socket ? 'occupied' : 'authorized';
         if (status === 'authorized') room.director = socket;
         send(socket, { type: 'DIRECTOR_STATUS', roomId, status });

@@ -23,6 +23,7 @@ export function LiveRoomModal({ isOpen, onClose, onStart, roomId, onRoomIdChange
   const [qr, setQr] = useState('');
   const [feedback, setFeedback] = useState('');
   const [publicMode, setPublicMode] = useState(false);
+  const [pinMode, setPinMode] = useState(false);
   const [directorStatus, setDirectorStatus] = useState<DirectorStatus>('idle');
   const [key, setKey] = useState('');
   useEffect(() => realtimeManager.onDirectorStatus(setDirectorStatus), []);
@@ -58,7 +59,10 @@ export function LiveRoomModal({ isOpen, onClose, onStart, roomId, onRoomIdChange
       .catch(() => {});
     fetch('/api/live-config', { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
-      .then((config) => setPublicMode(config?.requiresDirectorKey === true))
+      .then((config) => {
+        setPublicMode(config?.requiresDirectorKey === true);
+        setPinMode(config?.directorPinLength === 7);
+      })
       .catch(() => {});
     realtimeManager.connectWebSocket();
     return () => controller.abort();
@@ -100,15 +104,17 @@ export function LiveRoomModal({ isOpen, onClose, onStart, roomId, onRoomIdChange
           realtimeManager.claimDirector(key.trim());
           setKey('');
         }}>
-          <label className="min-w-0 flex-1 text-xs text-slate-300">Clave de director
+          <label className="min-w-0 flex-1 text-xs text-slate-300">{pinMode ? 'PIN de director' : 'Clave de director'}
             <input type="password" value={key} onChange={(event) => setKey(event.target.value)}
-              autoComplete="off" required minLength={24} maxLength={256} className={field} />
+              autoComplete="off" required inputMode={pinMode ? 'numeric' : undefined}
+              pattern={pinMode ? '[0-9]{7}' : undefined} minLength={pinMode ? 7 : 24} maxLength={pinMode ? 7 : 256} className={field} />
           </label>
           <button className={button}>Dirigir ensayo</button>
         </form>
         <p className="mt-2 text-xs text-slate-300" role="status">
           {{ idle: 'Introduce la clave del servidor para mostrar el QR.', connecting: 'Conectando con el servidor…',
-            authorized: 'Tienes el control del ensayo.', invalid: 'La clave no es válida.', occupied: 'Ya hay un director en esta sala.' }[directorStatus]}
+            authorized: 'Tienes el control del ensayo.', invalid: pinMode ? 'El PIN no es válido.' : 'La clave no es válida.',
+            limited: 'Demasiados intentos. Espera cinco minutos y vuelve a probar.', occupied: 'Ya hay un director en esta sala.' }[directorStatus]}
         </p>
       </> : <>
       <p className="mt-2 text-sm text-slate-300">Conecta los teléfonos a la misma red Wi-Fi. Cada bailarín escanea el QR y elige su nombre para seguir sus posiciones y conteos.</p>

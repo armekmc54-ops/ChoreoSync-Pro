@@ -2,7 +2,7 @@ import QRCode from 'qrcode';
 import { RealtimeSyncPayload } from '../types/choreo';
 
 export type RealtimeListener = (payload: RealtimeSyncPayload) => void;
-export type DirectorStatus = 'idle' | 'connecting' | 'authorized' | 'invalid' | 'occupied';
+export type DirectorStatus = 'idle' | 'connecting' | 'authorized' | 'invalid' | 'occupied' | 'limited';
 export type ConnectionListener = (isConnected: boolean) => void;
 
 class RealtimeSyncManager {
@@ -122,7 +122,7 @@ class RealtimeSyncManager {
           const payload = JSON.parse(event.data);
           if (payload.type === 'DIRECTOR_STATUS') {
             if (payload.roomId === this.roomId &&
-                ['authorized', 'invalid', 'occupied'].includes(payload.status)) {
+                ['authorized', 'invalid', 'occupied', 'limited'].includes(payload.status)) {
               if (payload.status !== 'authorized') this.directorKey = '';
               this.setDirectorStatus(payload.status);
             }

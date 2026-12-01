@@ -226,8 +226,8 @@
 .workspace-zone { display: flex; min-width: 0; gap: 5px; }
 .workspace-top, .workspace-bottom { flex: 0 0 auto; flex-wrap: wrap; align-items: flex-start; }
 .workspace-left, .workspace-right {
-  flex: 0 1 auto;
-  max-width: min(42%, 640px);
+  flex: 0 0 auto;
+  max-width: 100%;
   flex-direction: column;
 }
 .workspace-center { flex: 1 1 0; min-width: min(300px, 100%); flex-direction: column; }
@@ -251,6 +251,8 @@
 .workspace-center > .workspace-panel { width: 100%; min-height: 285px; }
 .workspace-center > .workspace-panel[style*="height"] { min-height: 112px; }
 .workspace-panel:not([style*="height"]) { flex: 1 0 auto; }
+.workspace-top > .workspace-panel[data-fixed-width="true"],
+.workspace-bottom > .workspace-panel[data-fixed-width="true"] { flex: 0 0 auto; }
 .workspace-top > .workspace-panel, .workspace-bottom > .workspace-panel { width: 280px; height: 205px; }
 .workspace-top > [data-workspace-panel="timeline"], .workspace-bottom > [data-workspace-panel="timeline"] { width: 100%; height: 302px; }
 .workspace-top > [data-workspace-panel="stage"], .workspace-bottom > [data-workspace-panel="stage"] { width: 100%; height: 340px; }
@@ -295,6 +297,10 @@
   cursor: nwse-resize;
   touch-action: none;
 }
+.workspace-resize-edge { position: absolute; z-index: 24; touch-action: none; }
+.workspace-resize-edge:hover { background: var(--studio-accent); }
+.workspace-resize-width { inset: 32px 0 22px auto; width: 5px; cursor: ew-resize; }
+.workspace-resize-height { inset: auto 22px 0 0; height: 5px; cursor: ns-resize; }
 .workspace-resize:hover, .workspace-resize:focus-visible { color: var(--studio-accent); }
 .workspace-floating > .workspace-panel { position: fixed; max-width: none; min-height: 0; box-shadow: 0 12px 36px #0009; }
 .workspace-drop-targets {

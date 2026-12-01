@@ -8,8 +8,12 @@ import { createRoomHandler } from './live-rooms.js';
 
 const port = Number(process.env.PORT || 5173);
 const directorKey = process.env.CHOREO_DIRECTOR_KEY?.trim();
-const publicMode = Boolean(process.env.RENDER || directorKey);
-if (publicMode && (!directorKey || directorKey.length < 24 || directorKey.length > 256)) {
+const directorPin = process.env.CHOREO_DIRECTOR_PIN?.trim();
+const publicMode = Boolean(process.env.RENDER || directorKey || directorPin);
+if (directorPin && !/^\d{7}$/.test(directorPin)) {
+  throw new Error('CHOREO_DIRECTOR_PIN debe tener exactamente siete dígitos.');
+}
+if (publicMode && !directorPin && (!directorKey || directorKey.length < 24 || directorKey.length > 256)) {
   throw new Error('CHOREO_DIRECTOR_KEY debe tener entre 24 y 256 caracteres.');
 }
 
@@ -36,7 +40,7 @@ const server = http.createServer((req, res) => {
   }
   if (pathname === '/api/live-config') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ requiresDirectorKey: publicMode }));
+    res.end(JSON.stringify({ requiresDirectorKey: publicMode, directorPinLength: directorPin ? 7 : null }));
     return;
   }
   if (pathname === '/api/live-hosts') {
@@ -65,7 +69,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const rooms = createRoomHandler({ directorKey });
+const rooms = createRoomHandler({ directorKey: directorPin || directorKey, directorPinEnabled: Boolean(directorPin) });
 const sockets = new WebSocketServer({ noServer: true, maxPayload: 2 * 1024 * 1024 });
 sockets.on('connection', (client) => {
   client.alive = true;

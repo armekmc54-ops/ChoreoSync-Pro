@@ -44,7 +44,7 @@ export function WorkspacePanels({ layout, contents, onChange }: Props) {
     onChange(id, { dock: zone });
   };
 
-  const startGesture = (event: ReactPointerEvent<HTMLButtonElement>, id: PanelId, mode: 'move' | 'size') => {
+  const startGesture = (event: ReactPointerEvent<HTMLElement>, id: PanelId, mode: 'move' | 'size' | 'width' | 'height') => {
     if (gesture.current || event.button !== 0 || !event.isPrimary) return;
     const handle = event.currentTarget;
     const panel = handle.closest<HTMLElement>('[data-workspace-panel]');
@@ -61,8 +61,8 @@ export function WorkspacePanels({ layout, contents, onChange }: Props) {
     if (floating) setFront(id);
 
     const nextBounds = (point: PointerEvent, resize: boolean) => {
-      const dx = point.clientX - startX;
-      const dy = point.clientY - startY;
+      const dx = mode === 'height' ? 0 : point.clientX - startX;
+      const dy = mode === 'width' ? 0 : point.clientY - startY;
       if (resize) {
         return fit({
           ...original,
@@ -74,8 +74,10 @@ export function WorkspacePanels({ layout, contents, onChange }: Props) {
     };
 
     const dockedSize = (point: PointerEvent) => ({
-      width: clamp(bounds.width + point.clientX - startX, minPanelWidth, window.innerWidth - 20),
-      height: clamp(bounds.height + point.clientY - startY, minPanelHeight, window.innerHeight - 70),
+      width: mode !== 'height' && Math.abs(point.clientX - startX) >= 5
+        ? clamp(bounds.width + point.clientX - startX, minPanelWidth, window.innerWidth - 20) : undefined,
+      height: mode !== 'width' && Math.abs(point.clientY - startY) >= 5
+        ? clamp(bounds.height + point.clientY - startY, minPanelHeight, window.innerHeight - 70) : undefined,
     });
 
     const move = (point: PointerEvent) => {
@@ -110,11 +112,14 @@ export function WorkspacePanels({ layout, contents, onChange }: Props) {
       const zone = getDropTarget(point);
       cleanup();
       if (!moved) return;
-      if (mode === 'size') {
+      if (mode !== 'move') {
         if (floating) onChange(id, { floating: nextBounds(point, true) });
         else {
           const size = dockedSize(point);
-          onChange(id, { customWidth: size.width, customHeight: size.height });
+          onChange(id, {
+            ...(size.width === undefined ? {} : { customWidth: size.width }),
+            ...(size.height === undefined ? {} : { customHeight: size.height }),
+          });
         }
         return;
       }
@@ -154,7 +159,7 @@ export function WorkspacePanels({ layout, contents, onChange }: Props) {
       : { width: preview?.width ?? config.customWidth, height: preview?.height ?? config.customHeight };
 
     return (
-      <section key={id} data-workspace-panel={id} data-dragged={dragged === id} className="workspace-panel"
+      <section key={id} data-workspace-panel={id} data-fixed-width={style.width !== undefined} data-dragged={dragged === id} className="workspace-panel"
         aria-label={panelTitles[id]} style={style}
         onPointerDown={isFloating && front !== id ? () => setFront(id) : undefined}>
         <header className="workspace-panel-bar">
@@ -174,7 +179,11 @@ export function WorkspacePanels({ layout, contents, onChange }: Props) {
             onClick={() => onChange(id, { dock: 'hidden', previousDock: 'floating' })}><X size={15} /></button>}
         </header>
         <div className="workspace-panel-content">{contents[id]}</div>
-        <button type="button" className="workspace-resize" title="Arrastra para cambiar ancho y alto; usa las flechas con el teclado"
+        <div className="workspace-resize-edge workspace-resize-width" aria-hidden="true"
+          onPointerDown={(event) => startGesture(event, id, 'width')} />
+        <div className="workspace-resize-edge workspace-resize-height" aria-hidden="true"
+          onPointerDown={(event) => startGesture(event, id, 'height')} />
+        <button type="button" className="workspace-resize"  title="Arrastra para cambiar ancho y alto; usa las flechas con el teclado"
           aria-label={'Redimensionar ' + panelTitles[id]}
           onPointerDown={(event) => startGesture(event, id, 'size')}
           onKeyDown={(event) => {
