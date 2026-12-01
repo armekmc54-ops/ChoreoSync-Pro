@@ -5,6 +5,7 @@ import { realtimeManager, type DirectorStatus } from '../../utils/realtime';
 interface LiveRoomModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onStart: () => void;
   roomId: string;
   onRoomIdChange: (roomId: string) => void;
 }
@@ -14,7 +15,7 @@ interface NetworkAddress {
   address: string;
 }
 
-export function LiveRoomModal({ isOpen, onClose, roomId, onRoomIdChange }: LiveRoomModalProps) {
+export function LiveRoomModal({ isOpen, onClose, onStart, roomId, onRoomIdChange }: LiveRoomModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [addresses, setAddresses] = useState<NetworkAddress[]>([]);
   const [room, setRoom] = useState(roomId);
@@ -146,6 +147,11 @@ export function LiveRoomModal({ isOpen, onClose, roomId, onRoomIdChange }: LiveR
           }}><Copy size={15} /> Copiar</button>
           <a className={button} href={liveUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Abrir invitación</a>
         </div>
+      )}
+      {(!publicMode || directorStatus === 'authorized') && (
+        <button type="button" className="studio-button studio-live mt-3 justify-center" onClick={onStart}>
+          Comenzar ensayo
+        </button>
       )}
       <p className="mt-2 text-xs text-slate-300" role="status">{feedback}</p>
     </dialog>

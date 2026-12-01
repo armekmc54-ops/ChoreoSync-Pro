@@ -328,3 +328,39 @@
 @media (pointer: coarse) {
   .workspace-resize { width: 34px; height: 30px; }
 }
+.studio-settings.scenery-editor { width: min(97vw, 90rem); max-height: 94dvh; }
+.scenery-editor-toolbar, .scenery-view-tabs, .scenery-pager {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+.scenery-editor-toolbar { padding-bottom: 12px; border-bottom: 1px solid #443b52; margin-bottom: 14px; }
+.scenery-editor-toolbar .studio-layer-toggle { margin: 0; }
+.scenery-editor-toolbar button, .scenery-view-tabs button { display: inline-flex; align-items: center; gap: 6px; }
+.scenery-editor-grid { display: grid; grid-template-columns: minmax(190px, .8fr) minmax(300px, 2fr) minmax(240px, 1fr); gap: 14px; }
+.scenery-editor-grid > section { min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.scenery-editor-grid h3 { font-size: .9rem; font-weight: 700; }
+.scenery-editor-grid h3 span, .scenery-pager span, .scenery-editor-preview p, .scenery-editor-status { color: #cec6da; }
+.scenery-editor-grid label span { display: flex; align-items: center; gap: 6px; }
+.scenery-catalog-list, .scenery-object-list { display: flex; flex-direction: column; gap: 4px; overflow: auto; max-height: 32dvh; }
+.scenery-object-list { max-height: 17dvh; }
+.scenery-catalog-list button, .scenery-object-list button { text-align: left; background: #2d2638; }
+.scenery-catalog-list button { display: grid; grid-template-columns: 12px 1fr 13px; align-items: center; gap: 6px; }
+.scenery-swatch { width: 10px; height: 10px; border-radius: 3px; }
+.scenery-view-tabs { justify-content: flex-start; }
+.scenery-editor button[aria-pressed="true"] { background: var(--studio-accent, #d9f788); color: var(--studio-accent-text, #202612); }
+.scenery-editor button:hover:enabled { filter: brightness(1.15); }
+.scenery-viewport { position: relative; min-height: 290px; height: min(58dvh, 560px); background: #151b25; border: 1px solid #443b52; border-radius: 8px; overflow: hidden; }
+.scenery-viewport-surface { position: absolute; inset: 0; }
+.scenery-viewport-surface canvas { display: block; touch-action: none; }
+.scenery-viewport-message { padding: 18px; position: relative; pointer-events: none; }
+.scenery-editor .scenery-camera-reset { position: absolute; top: 8px; right: 8px; background: #222839; }
+.scenery-editor-error { color: #ffb2bf; margin-top: 10px; }
+.scenery-editor-status:not(:empty) { margin-top: 10px; }
+@media (max-width: 950px) {
+  .scenery-editor-grid { grid-template-columns: minmax(200px, .85fr) minmax(270px, 1.5fr); }
+  .scenery-editor-inspector { grid-column: 1 / -1; }
+}
+@media (max-width: 590px) {
+  .scenery-editor-grid { grid-template-columns: minmax(0, 1fr); }
+  .scenery-editor-preview { grid-row: 1; }
+  .scenery-viewport { height: 42dvh; min-height: 235px; }
+}

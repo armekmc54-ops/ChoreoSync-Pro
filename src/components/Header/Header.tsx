@@ -74,7 +74,7 @@ export function Header({
         <button type="button" className="studio-button" onClick={onPreviewDancer} title="Vista del bailarín"><Users size={16} /><span>Bailarín</span></button>
         <button type="button" className="studio-button studio-live" onClick={onOpenLiveModal}
           title={isRealtimeConnected ? 'Servidor de sala conectado' : 'Configurar conexión de la sala'}>
-          <Radio size={16} /><span>Sala en vivo</span><i data-connected={isRealtimeConnected} />
+          <Radio size={16} /><span>Comenzar ensayo</span><i data-connected={isRealtimeConnected} />
         </button>
       </div>
     </header>

@@ -1773,6 +1773,10 @@ export const App: React.FC = () => {
       <LiveRoomModal
         isOpen={isLiveModalOpen}
         onClose={() => setIsLiveModalOpen(false)}
+        onStart={() => {
+          setIsLiveModalOpen(false);
+          if (!isPlayingRef.current) handleTogglePlay();
+        }}
         roomId={roomId}
         onRoomIdChange={(newRoom) => {
           setRoomId(newRoom);
