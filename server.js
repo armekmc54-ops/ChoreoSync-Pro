@@ -8,13 +8,14 @@ import { createRoomHandler } from './live-rooms.js';
 
 const port = Number(process.env.PORT || 5173);
 const directorKey = process.env.CHOREO_DIRECTOR_KEY?.trim();
-const directorPin = process.env.CHOREO_DIRECTOR_PIN?.trim();
+const directorPin = process.env.CHOREO_DIRECTOR_PIN?.trim() ||
+  (/^[0-9]{7}$/.test(directorKey ?? '') ? directorKey : undefined);
 const publicMode = Boolean(process.env.RENDER || directorKey || directorPin);
 if (directorPin && !/^\d{7}$/.test(directorPin)) {
   throw new Error('CHOREO_DIRECTOR_PIN debe tener exactamente siete dígitos.');
 }
 if (publicMode && !directorPin && (!directorKey || directorKey.length < 24 || directorKey.length > 256)) {
-  throw new Error('CHOREO_DIRECTOR_KEY debe tener entre 24 y 256 caracteres.');
+  throw new Error('CHOREO_DIRECTOR_KEY debe tener siete dígitos o entre 24 y 256 caracteres.');
 }
 
 const dist = fileURLToPath(new URL('./dist/', import.meta.url));
