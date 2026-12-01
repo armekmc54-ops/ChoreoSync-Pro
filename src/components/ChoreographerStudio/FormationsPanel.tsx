@@ -10,7 +10,7 @@ interface FormationsPanelProps {
   formations: Formation[];
   selectedFormationId: string;
   selectedFormationIds?: string[];
-  onSelectFormation: (formationId: string, isMulti?: boolean) => void;
+  onSelectFormation: (formationId: string, isMulti?: boolean, range?: boolean) => void;
   onAddFormation: () => void;
   onUpdateFormation: (formationId: string, updates: Partial<Formation>) => void;
   onDeleteFormation: (formationId: string) => void;
@@ -59,7 +59,7 @@ export const FormationsPanel: React.FC<FormationsPanelProps> = ({
           return (
             <div
               key={form.id}
-              onClick={(e) => onSelectFormation(form.id, e.shiftKey || e.ctrlKey || e.metaKey)}
+              onClick={(e) => onSelectFormation(form.id, e.ctrlKey || e.metaKey, e.shiftKey)}
               className={`flex items-center gap-1.5 p-1.5 rounded-lg border text-xs transition cursor-pointer ${
                 isSelected
                   ? 'border-cyan-500 bg-slate-800 shadow-sm'

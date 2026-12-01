@@ -1,3 +1,4 @@
+import { copyFormationSequence, pasteFormationSequence } from './utils/formationClipboard';
 import { FormationLibrary } from './components/ChoreographerStudio/FormationLibrary';
 import { SceneryEditor } from './components/ChoreographerStudio/SceneryEditor';
 import { distributePreset, type FormationPreset } from './utils/formationPresets';
@@ -875,6 +876,56 @@ export const App: React.FC = () => {
     broadcastFullState(newProj);
   };
 
+  const [copiedFormations, setCopiedFormations] = useState<Formation[]>([]);
+  const [clipboardNotice, setClipboardNotice] = useState('');
+  const handleCopyFormations = () => {
+    const sequence = copyFormationSequence(projectRef.current.formations, selectedFormationIds);
+    if (!sequence.length) return;
+    setCopiedFormations(sequence);
+    setClipboardNotice(sequence.length === 1 ? 'Una formación copiada.' : sequence.length + ' formaciones copiadas.');
+  };
+
+  const handlePasteFormations = () => {
+    if (!copiedFormations.length) return;
+    const previous = projectRef.current;
+    const pasted = pasteFormationSequence(previous.formations, copiedFormations, currentTimeMsRef.current,
+      previous.dancers.map(({ id }) => id), previous.durationMs, Boolean(previous.audioFileName));
+    if (!pasted) {
+      setClipboardNotice('La secuencia excede la duración de la pista. Mueve el cursor a un punto anterior.');
+      return;
+    }
+    const updated = { ...previous, formations: pasted.formations, durationMs: pasted.durationMs };
+    pushHistory(previous);
+    setProject(updated);
+    setSelectedFormationId(pasted.insertedIds[0]);
+    setSelectedFormationIds(pasted.insertedIds);
+    broadcastFullState(updated);
+    setClipboardNotice(pasted.insertedIds.length === 1 ? 'Una formación pegada.' : pasted.insertedIds.length + ' formaciones pegadas.');
+  };
+
+  useEffect(() => {
+    if (!clipboardNotice) return;
+    const timeout = window.setTimeout(() => setClipboardNotice(''), 3500);
+    return () => window.clearTimeout(timeout);
+  }, [clipboardNotice]);
+
+  const formationSelectionAnchor = useRef<string | null>(null);
+  const selectFormationForEditing = (id: string, toggle?: boolean, range?: boolean) => {
+    const formations = projectRef.current.formations;
+    const target = formations.findIndex((item) => item.id === id);
+    if (target < 0) return;
+    const anchor = formations.findIndex((item) => item.id === (formationSelectionAnchor.current ?? selectedFormationId));
+    if (range && anchor >= 0) {
+      setSelectedFormationIds(formations.slice(Math.min(anchor, target), Math.max(anchor, target) + 1).map((item) => item.id));
+    } else {
+      setSelectedFormationIds((previous) => toggle
+        ? previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]
+        : [id]);
+    }
+    if (!range || anchor < 0) formationSelectionAnchor.current = id;
+    setSelectedFormationId(id);
+  };
+
   const handleSelectAllFormations = () => {
     setSelectedFormationIds(project.formations.map((f) => f.id));
   };
@@ -998,6 +1049,9 @@ export const App: React.FC = () => {
       setIsMetronomeEnabled(true);
       const blank = createBlankProject();
       const newLayout = getDefaultWorkspaceLayout();
+      setCopiedFormations([]);
+      setClipboardNotice('');
+      formationSelectionAnchor.current = null;
       setProject(blank);
       setLayout(newLayout);
       setSessionName('Nueva Sesión Coreográfica');
@@ -1021,6 +1075,9 @@ export const App: React.FC = () => {
       setIsLoopPhrase(false);
       setLoopRange({ startMs: 0, endMs: 0, enabled: false });
       setIsMetronomeEnabled(true);
+      setCopiedFormations([]);
+      setClipboardNotice('');
+      formationSelectionAnchor.current = null;
       setProject(loaded.project);
       if (loaded.layout) setLayout(loaded.layout);
       if (loaded.name) setSessionName(loaded.name);
@@ -1187,7 +1244,7 @@ export const App: React.FC = () => {
   // ATAJOS DE TECLADO GLOBALES
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('dialog, input, select, textarea')) {
+      if ((e.target as HTMLElement).closest('dialog, input, select, textarea, [contenteditable="true"]')) {
         return;
       }
 
@@ -1258,6 +1315,20 @@ export const App: React.FC = () => {
         return;
       }
 
+      if (viewMode === 'choreographer' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+        const key = e.key.toLowerCase();
+        if (key === 'c' && selectedFormationIds.length > 0 && !window.getSelection()?.toString()) {
+          e.preventDefault();
+          handleCopyFormations();
+          return;
+        }
+        if (key === 'v' && copiedFormations.length > 0) {
+          e.preventDefault();
+          if (!e.repeat) handlePasteFormations();
+          return;
+        }
+      }
+
       // Ctrl+D -> Duplicar formación
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
         e.preventDefault();
@@ -1310,7 +1381,11 @@ export const App: React.FC = () => {
     handleNewSession, 
     handleUndo, 
     handleRedo, 
-    handleDuplicateFormation, 
+    handleDuplicateFormation,
+    handleCopyFormations,
+    handlePasteFormations,
+    copiedFormations,
+    viewMode,
     handleSelectAllFormations, 
     handleDeleteFormations, 
     selectedFormationIds, 
@@ -1327,6 +1402,9 @@ export const App: React.FC = () => {
       handleStop();
       globalAudioEngine.setSyntheticMode(true);
       const demo = createDemoProject();
+      setCopiedFormations([]);
+      setClipboardNotice('');
+      formationSelectionAnchor.current = null;
       setProject(demo);
       setSelectedFormationId(demo.formations[0].id);
       setSelectedFormationIds([demo.formations[0].id]);
@@ -1418,17 +1496,10 @@ export const App: React.FC = () => {
       formations={project.formations}
       selectedFormationId={selectedFormationId}
       selectedFormationIds={selectedFormationIds}
-      onSelectFormation={(fid, isMulti) => {
-        setSelectedFormationId(fid);
-        if (isMulti) {
-          setSelectedFormationIds((prev) =>
-            prev.includes(fid) ? prev.filter((id) => id !== fid) : [...prev, fid]
-          );
-        } else {
-          setSelectedFormationIds([fid]);
-        }
-        const f = project.formations.find((item) => item.id === fid);
-        if (f) handleSeek(f.startTimeMs);
+      onSelectFormation={(id, toggle, range) => {
+        selectFormationForEditing(id, toggle, range);
+        const formation = projectRef.current.formations.find((item) => item.id === id);
+        if (formation) handleSeek(formation.startTimeMs);
       }}
       onAddFormation={() => handleAddFormationAtTime(currentTimeMs)}
       onUpdateFormation={handleUpdateFormation}
@@ -1497,18 +1568,7 @@ export const App: React.FC = () => {
           collisionTimes={collisionTimes}
           loopRange={loopRange}
           onSeek={(t) => handleSeek(t)}
-          onSelectFormation={(fid, isMulti) => {
-            setSelectedFormationId(fid);
-            if (isMulti) {
-              setSelectedFormationIds((prev) =>
-                prev.includes(fid) ? prev.filter((id) => id !== fid) : [...prev, fid]
-              );
-            } else {
-              setSelectedFormationIds([fid]);
-            }
-            const f = project.formations.find((item) => item.id === fid);
-            if (f) handleSeek(f.startTimeMs);
-          }}
+          onSelectFormation={selectFormationForEditing}
           onSelectMultipleFormations={(fids) => {
             setSelectedFormationIds(fids);
             if (fids.length > 0) setSelectedFormationId(fids[0]);
@@ -1721,6 +1781,10 @@ export const App: React.FC = () => {
         onAddFormation={() => handleAddFormationAtTime(currentTimeMs)}
         onDeleteSelected={() => handleDeleteFormations(selectedFormationIds)}
         onDuplicateFormation={() => handleDuplicateFormation(selectedFormationId)}
+        canCopyFormations={selectedFormationIds.length > 0}
+        canPasteFormations={copiedFormations.length > 0}
+        onCopyFormations={handleCopyFormations}
+        onPasteFormations={handlePasteFormations}
         onSelectAllFormations={handleSelectAllFormations}
         onResetLayout={handleResetLayout}
         onTogglePanel={handleTogglePanel}
@@ -1754,6 +1818,11 @@ export const App: React.FC = () => {
         stage: renderStageContent(),
         timeline: renderTimelineContent(),
       }} />
+
+      {clipboardNotice && <div role="status"
+        className="fixed bottom-4 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-lg border border-slate-600 bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
+        {clipboardNotice}
+      </div>}
 
       <dialog ref={restoreWindowsDialog} className="studio-settings" aria-labelledby="restore-windows-title">
         <form method="dialog">

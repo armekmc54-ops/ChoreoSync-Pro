@@ -15,7 +15,7 @@ interface TimelineProps {
   loopRange?: LoopRange | null;
   collisionTimes: number[];
   onSeek: (timeMs: number) => void;
-  onSelectFormation: (formationId: string, isMulti?: boolean) => void;
+  onSelectFormation: (formationId: string, isMulti?: boolean, range?: boolean) => void;
   onSelectMultipleFormations?: (formationIds: string[]) => void;
   onDeleteFormations?: (formationIds: string[]) => void;
   onSelectBeat?: (beatId: string | null) => void;
@@ -424,8 +424,10 @@ export const Timeline: React.FC<TimelineProps> = ({
     ctx.textAlign = 'left';
     ctx.fillText('TRANSICIONES (TRASLACIÓN)', 4, transTrackY + 10);
 
+    let transitionNumber = 0;
     formations.forEach((f, idx) => {
       if (f.transitionDurationMs <= 0) return;
+      transitionNumber++;
 
       const nextF = formations[idx + 1];
       const transStartMs = f.startTimeMs + f.holdDurationMs;
@@ -465,7 +467,7 @@ export const Timeline: React.FC<TimelineProps> = ({
       ctx.font = '600 10px system-ui';
       ctx.fillStyle = '#ffffff';
       const destName = nextF ? `➔ ${nextF.name}` : '➔ Siguiente';
-      ctx.fillText(`${destName} (${f.transitionDurationMs}ms)`, xTransStart + 5, transTrackY + 20);
+      ctx.fillText(`${transitionNumber}. ${destName} (${f.transitionDurationMs}ms)`, xTransStart + 5, transTrackY + 20);
     });
 
     // 6. ALERTAS DE COLISIÓN (PUNTOS ROJOS EN TRACK)
@@ -665,8 +667,7 @@ export const Timeline: React.FC<TimelineProps> = ({
 
         // Clic en bloque Hold de la formación
         if (x >= xStart && x <= xHoldEnd) {
-          const isMulti = e.shiftKey || e.ctrlKey || e.metaKey;
-          onSelectFormation(f.id, isMulti);
+          onSelectFormation(f.id, e.ctrlKey || e.metaKey, e.shiftKey);
           onSeek(f.startTimeMs);
 
           // Si hay varias formaciones seleccionadas, calcular offsets de cada una para moverlas en conjunto
@@ -710,7 +711,7 @@ export const Timeline: React.FC<TimelineProps> = ({
         }
 
         if (x >= xTransStart && x <= xTransEnd) {
-          onSelectFormation(f.id, e.shiftKey || e.ctrlKey);
+          onSelectFormation(f.id, e.ctrlKey || e.metaKey, e.shiftKey);
           onSeek(transStartMs);
           return;
         }

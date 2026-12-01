@@ -37,6 +37,10 @@ interface AppMenuBarProps {
   onAddFormation: () => void;
   onDeleteSelected: () => void;
   onDuplicateFormation: () => void;
+  canCopyFormations: boolean;
+  canPasteFormations: boolean;
+  onCopyFormations: () => void;
+  onPasteFormations: () => void;
   onSelectAllFormations: () => void;
   onResetLayout: () => void;
   onTogglePanel: (panelId: PanelId) => void;
@@ -62,6 +66,10 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
   onAddFormation,
   onDeleteSelected,
   onDuplicateFormation,
+  canCopyFormations,
+  canPasteFormations,
+  onCopyFormations,
+  onPasteFormations,
   onSelectAllFormations,
   onResetLayout,
   onTogglePanel,
@@ -217,6 +225,16 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
               >
                 <span>Seleccionar Todas las Formaciones</span>
                 <span className="text-[10px] text-slate-500 font-mono">Ctrl+A</span>
+              </button>
+              <button type="button" disabled={!canCopyFormations}
+                onClick={() => { onCopyFormations(); setActiveMenu(null); }}
+                className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-violet-600/30 disabled:opacity-40">
+                <span>Copiar formaciones</span><kbd>Ctrl+C</kbd>
+              </button>
+              <button type="button" disabled={!canPasteFormations}
+                onClick={() => { onPasteFormations(); setActiveMenu(null); }}
+                className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-violet-600/30 disabled:opacity-40">
+                <span>Pegar en el cursor</span><kbd>Ctrl+V</kbd>
               </button>
               <button
                 onClick={() => { onDuplicateFormation(); setActiveMenu(null); }}
